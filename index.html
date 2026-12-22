@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -11,50 +11,37 @@
   <script defer src="./ui.js"></script>
 </head>
 <body>
+<header>
+  <h1><i aria-hidden="true"></i>Backroom <span>Dub Machine</span></h1>
+  <nav><a href="#tracks">Tracks</a><a href="#controls">Controls</a></nav>
+  <div class="transport">
+    <button id="btnStart">Start</button> <button id="btnStop">Stop</button> <label>BPM<input id="bpm" type="number" value="60" min="20" max="240"></label>
+  </div>
+  <output id="status" aria-live="polite">Load a sample to begin</output>
+</header>
 <div class="wrap">
-  <aside>
-    <div class="stack">
-      <h1>Backroom Dub Machine</h1><output id="status" aria-live="polite">Load audio into a track to begin.</output>
-      <!-- TRANSPORT -->
-      <div class="panel">
-        <div class="row">
-          <label class="meta">BPM <input id="bpm" type="number" value="60" min="20" max="240"></label>
-          <label class="meta">Seed <input id="seed" type="number" value="12345" style="width:120px"></label>
-        </div>
-        <div class="row" style="margin-top:6px">
-          <button id="btnStart" class="btn primary">Start</button>
-          <button id="btnStop" class="btn">Stop</button>
-        </div>
-        <div class="row" style="margin-top:6px">
-          <button id="btnSeedApply" class="btn small">Apply Seed</button>
-          <button id="btnRand" class="btn small">Randomize (same)</button>
-          <button id="btnRandNew" class="btn small">Randomize (new)</button>
-          <button id="dubPattern" class="btn small">Dub</button>
-          <button id="calmPattern" class="btn small">Calm</button>
-          <label class="meta">SyncStretch <input id="chkSyncStretch" type="checkbox"></label>
-        </div>
-      </div>
-
-      <!-- MASTER / LIMITER -->
-      <div class="panel">
-        <div class="row"><span class="badge">Master</span></div>
-        <div class="row" style="margin-top:6px">
-          <label class="meta">Out Vol <input id="masterVol" type="range" min="0" max="1.2" step="0.01" value="0.9"></label>
-          <span class="badge">Limiter</span>
-          <label class="meta">On <input id="limiterOn" type="checkbox" checked></label>
-        </div>
-        <div class="row">
-          <label class="meta">Threshold(dB) <input id="limThresh" type="number" value="-3" min="-24" max="0" step="1"></label>
-          <label class="meta">Ratio <input id="limRatio" type="number" value="20" min="1" max="20" step="1"></label>
-        </div>
-      </div>
-
-      <!-- IR / DUB -->
-      <div class="panel">
-        <div class="row"><span class="badge">Convolution & Dub</span></div>
-        <div class="row" style="margin-top:6px">
-          <label class="meta">IR Preset
-            <select id="irPreset">
+  <aside id="controls">
+    <section>
+      <h2>Pattern</h2>
+      <div class="row"><label>Seed<input id="seed" type="number" value="12345"></label><button id="btnSeedApply">Apply seed</button></div>
+      <div class="row"><button id="btnRand">Repeat seed</button><button id="btnRandNew">New random</button></div>
+      <div class="row"><button id="dubPattern">Dub</button><button id="calmPattern">Calm</button></div>
+      <label>Sync stretch · all tracks<input id="chkSyncStretch" type="checkbox"></label>
+    </section>
+    <section>
+      <h2>Master</h2>
+      <label>Output<input id="masterVol" type="range" min="0" max="1.2" step="0.01" value="0.9"></label>
+      <label>Limiter<input id="limiterOn" type="checkbox" checked></label>
+      <div class="row"><label>Threshold dB<input id="limThresh" type="number" value="-3" min="-24" max="0" step="1"></label><label>Ratio<input id="limRatio" type="number" value="20" min="1" max="20" step="1"></label></div>
+    </section>
+    <section>
+      <h2>Dub delay</h2>
+      <div class="row"><label>Time s<input id="dubTime" type="number" value="0.75" step="0.01" min="0" max="5"></label><button id="btnDubBurst">Dub burst</button></div>
+      <label>Feedback<input id="dubFb" type="range" min="0" max="0.98" step="0.01" value="0.6"></label>
+    </section>
+    <section>
+      <h2>Reverb</h2>
+      <label>Impulse response<select id="irPreset">
               <option value="off">Off</option>
               <option value="tunnel">Tunnel (long)</option>
               <option value="parking">Parking (metal)</option>
@@ -65,48 +52,21 @@
               <option value="plate">Synthetic Plate</option>
               <option value="spring">Spring-ish</option>
               <option value="custom">Custom...</option>
-            </select>
-          </label>
-        </div>
-        <div class="row">
-          <label class="meta">Predelay(ms) <input id="irPredelay" type="number" value="80" min="0" max="500"></label>
-          <label class="meta">IR Wet <input id="irWet" type="range" min="0" max="1" step="0.01" value="0.45"></label>
-          <input id="irFile" type="file" accept="audio/*">
-          <button id="btnClearIR" class="btn small">Clear</button>
-        </div>
-        <div class="row">
-          <label class="meta">Tone LP(Hz) <input id="irToneLP" type="number" value="12000" min="1000" max="20000"></label>
-          <label class="meta">Tone HP(Hz) <input id="irToneHP" type="number" value="120" min="20" max="2000"></label>
-        </div>
-        <div class="row section">
-          <label class="meta">Dub Time(s) <input id="dubTime" type="number" value="0.75" step="0.01" min="0" max="5"></label>
-          <label class="meta">Dub Feedback <input id="dubFb" type="range" min="0" max="0.98" step="0.01" value="0.6"></label>
-          <button id="btnDubBurst" class="btn small">Dub Burst</button>
-        </div>
-      </div>
-
-      <!-- EXPORT -->
-      <div class="panel">
-        <div class="row"><span class="badge">Export</span></div>
-        <div class="row" style="margin-top:6px">
-          <label class="meta">Bars <input id="renderBars" type="number" value="4" min="1" max="64"></label>
-          <button id="btnExportOffline" class="btn small">Offline WAV</button>
-        </div>
-        <div class="row">
-          <button id="btnRec" class="btn small">Start Rec</button>
-          <button id="btnRecStop" class="btn small">Stop Rec</button>
-        </div>
-        <div class="legend">WAV · 16-bit stereo · Starts at step 1</div>
-      </div>
-
-      <div class="legend">Pre shapes the sends. Post shapes the dry signal. Try different sequence lengths for slowly shifting patterns.</div>
-    </div>
+            </select></label>
+      <div class="row"><button id="loadIR">Load IR</button><input id="irFile" type="file" accept="audio/*" hidden><button id="btnClearIR">Clear IR</button></div>
+      <label>Wet level<input id="irWet" type="range" min="0" max="1" step="0.01" value="0.45"></label>
+      <details><summary>Tone &amp; pre-delay</summary>
+        <label>Pre-delay ms<input id="irPredelay" type="number" value="80" min="0" max="500"></label>
+        <div class="row"><label>High pass Hz<input id="irToneHP" type="number" value="120" min="20" max="2000"></label><label>Low pass Hz<input id="irToneLP" type="number" value="12000" min="1000" max="20000"></label></div>
+      </details>
+    </section>
+    <section>
+      <h2>Record &amp; export</h2>
+      <div class="row"><button id="btnRec">Start rec</button><button id="btnRecStop">Stop rec</button></div>
+      <div class="row"><label>Bars<input id="renderBars" type="number" value="4" min="1" max="64"></label><button id="btnExportOffline">Export WAV</button></div>
+    </section>
   </aside>
-
-  <main>
-    <div class="tracks" id="tracks"></div>
-  </main>
+  <main id="tracks"></main>
 </div>
-
 </body>
 </html>

@@ -114,58 +114,57 @@ function buildTracksUI() {
   const container = document.getElementById('tracks');
   container.innerHTML = '';
   state.playheadEls = [];
-  const colors = ['#ff6b6b', '#7bd389', '#7aa2ff', '#ffd36b'];
+  const colors = ['#ff9968', '#68e2c4', '#aebaff', '#ffda71'];
   for (let i = 0; i < TRACKS; i++) {
     const t = state.tracks[i];
     const div = document.createElement('div');
     div.className = 'track panel';
+    div.style.setProperty('--accent', colors[i]);
     div.innerHTML = `
       <div class="track-header">
-        <div class="track-info"><div class="track-badge" style="background:${colors[i]}"></div><strong>Track ${i}</strong></div>
-        <div style="display:flex;gap:8px;align-items:center">
-          <div class="meter"><div class="meter-fill" id="meterfill${i}" style="height:2%"></div></div>
-          <button data-track="${i}" class="btn small btnPlay">Play</button>
-          <button data-track="${i}" class="btn small btnMute">Mute</button>
-        </div>
+        <strong>Track 0${i+1}</strong>
+        <div class="meter"><div class="meter-fill" id="meterfill${i}"></div></div>
+        <button class="load">+ Load</button>
+        <input type="file" accept="audio/*" multiple hidden class="file-input">
+        <button class="btnPlay">Preview</button>
+        <button class="btnMute" aria-pressed="false">Mute</button>
       </div>
-      <canvas id="wave${i}" class="wavecanvas"></canvas>
-
-      <div class="grid-row" style="margin-top:8px">
-        <label class="meta">Load <input type="file" multiple data-track="${i}" class="file-input"></label>
-        <label class="meta">Mode
-          <select class="sampleMode" data-track="${i}">
-            <option value="replace" ${t.sampleMode === 'replace' ? 'selected' : ''}>Replace</option>
-            <option value="stack"   ${t.sampleMode === 'stack' ? 'selected' : ''}>Stack</option>
-          </select>
-        </label>
-        <label class="meta">Slots <select class="slotSel" data-track="${i}"></select></label>
-        <button class="btn small btnReplace" data-track="${i}">Replace slot</button>
-        <button class="btn small btnRemove"  data-track="${i}">Remove slot</button>
-        <div class="filelist" id="filelist${i}"></div>
+      <canvas id="wave${i}" class="wavecanvas" aria-label="Sample waveform"></canvas>
+      <div class="slots">
+        <label>Load mode<select class="sampleMode" data-track="${i}">
+          <option value="replace">Replace</option><option value="stack">Stack</option>
+        </select></label>
+        <label>Sample slot<select class="slotSel" data-track="${i}"></select></label>
+        <button class="btnReplace">Swap</button><button class="btnRemove">Remove</button>
       </div>
-
-      <div class="grid-row section">
-        <label class="meta">SeqLen
-          <select class="seqLenSel" data-track="${i}">
-            <option value="15">15</option>
-            <option value="16" selected>16</option>
-            <option value="17">17</option>
-            <option value="19">19</option>
-          </select>
-        </label>
-        <label class="meta">Reverb Send <input type="range" class="sendIr" data-track="${i}" min="0" max="1" step="0.01" value="${t.sendIR.gain.value}"></label>
-        <label class="meta">Dub Send <input type="range" class="sendDub" data-track="${i}" min="0" max="1" step="0.01" value="${t.sendDub.gain.value}"></label>
-        <label class="meta">PlayMode <select class="playmode" data-track="${i}"><option value="stack" selected>stack</option><option value="syncStretch">syncStretch</option></select></label>
+      <div class="filelist" id="filelist${i}"></div>
+      <div class="line">
+        <label>Steps<select class="seqLenSel" data-track="${i}">
+          <option>15</option><option selected>16</option><option>17</option><option>19</option>
+        </select></label>
+        <label>Playback<select class="playmode" data-track="${i}">
+          <option value="stack">Stack</option><option value="syncStretch">Sync stretch</option>
+        </select></label>
+        <span id="selInfo${i}">Select a step</span>
       </div>
-
+      <div class="seq" id="seq${i}"></div>
+      <div class="row edit">
+        <label>Velocity<input type="range" min="0" max="1" step="0.01" class="velSlider" value="0.8" disabled></label>
+        <label>Probability<input type="range" min="0" max="1" step="0.01" class="probSlider" value="0.85" disabled></label>
+      </div>
+      <div class="row">
+        <label>Reverb send<input type="range" class="sendIr" data-track="${i}" min="0" max="1" step="0.01" value="${t.sendIR.gain.value}"></label>
+        <label>Dub send<input type="range" class="sendDub" data-track="${i}" min="0" max="1" step="0.01" value="${t.sendDub.gain.value}"></label>
+      </div>
+      <div class="effects">
       <details class="section">
-        <summary>EQ — HP/LP + Peak（Pre/Post）</summary>
+        <summary>Equalizer</summary>
         <div class="grid-row">
-          <label class="meta">On <input type="checkbox" class="eqOn" data-track="${i}" checked></label>
-          <label class="meta">Pos <select class="eqPos" data-track="${i}"><option value="pre" selected>Pre</option><option value="post">Post</option></select></label>
+          <label class="meta">Enabled <input type="checkbox" class="eqOn" data-track="${i}" checked></label>
+          <label class="meta">Position <select class="eqPos" data-track="${i}"><option value="pre" selected>Pre</option><option value="post">Post</option></select></label>
           <label class="meta">HP Hz <input type="number" class="eqHP" data-track="${i}" value="20" min="10" max="1000"></label>
           <label class="meta">LP Hz <input type="number" class="eqLP" data-track="${i}" value="18000" min="500" max="20000"></label>
-          <label class="meta">Peak Freq <input type="number" class="eqPF" data-track="${i}" value="500" min="60" max="8000"></label>
+          <label class="meta">Peak Hz <input type="number" class="eqPF" data-track="${i}" value="500" min="60" max="8000"></label>
           <label class="meta">Gain dB <input type="number" class="eqPG" data-track="${i}" value="0" min="-12" max="12"></label>
           <label class="meta">Q <input type="number" class="eqPQ" data-track="${i}" value="1.0" min="0.1" max="10" step="0.1"></label>
         </div>
@@ -173,10 +172,10 @@ function buildTracksUI() {
       </details>
 
       <details class="section">
-        <summary>Distortion + LFO（Pre/Post）</summary>
+        <summary>Distortion + LFO</summary>
         <div class="grid-row">
-          <label class="meta">On <input type="checkbox" class="distOn" data-track="${i}"></label>
-          <label class="meta">Pos <select class="distPos" data-track="${i}"><option value="pre">Pre</option><option value="post" selected>Post</option></select></label>
+          <label class="meta">Enabled <input type="checkbox" class="distOn" data-track="${i}"></label>
+          <label class="meta">Position <select class="distPos" data-track="${i}"><option value="pre">Pre</option><option value="post" selected>Post</option></select></label>
           <label class="meta">Type <select class="distType" data-track="${i}"><option value="saturator" selected>Saturator</option><option value="hardclip">HardClip</option><option value="fold">Fold</option></select></label>
           <label class="meta">Drive <input type="range" class="distDrive" data-track="${i}" min="0.5" max="6" step="0.01" value="1.0"></label>
           <label class="meta">Mix <input type="range" class="distMix" data-track="${i}" min="0" max="1" step="0.01" value="0.0"></label>
@@ -185,11 +184,6 @@ function buildTracksUI() {
         </div>
       </details>
 
-      <div class="seq" id="seq${i}"></div>
-      <div class="grid-row" style="margin-top:6px">
-        <div class="meta">Selected Step → <span id="selInfo${i}">–</span></div>
-        <label class="meta">Velocity <input type="range" min="0" max="1" step="0.01" class="velSlider" data-track="${i}" value="0.8"></label>
-        <label class="meta">Prob <input type="range" min="0" max="1" step="0.01" class="probSlider" data-track="${i}" value="0.85"></label>
       </div>
     `;
     container.appendChild(div);
@@ -198,6 +192,7 @@ function buildTracksUI() {
     // Files
     const fileInput = div.querySelector('.file-input');
     fileInput.dataset.track = i;
+    div.querySelector('.load').onclick = () => fileInput.click();
     fileInput.addEventListener('change', () => {
       handleFiles(fileInput.files, i);
       fileInput.value = '';
@@ -215,7 +210,7 @@ function buildTracksUI() {
 
     // Play/Mute
     div.querySelector('.btnPlay').addEventListener('click', () => previewTrack(i));
-    div.querySelector('.btnMute').addEventListener('click', ev => toggleMute(i, ev.currentTarget));
+    div.querySelector('.btnMute').addEventListener('click', ev => {toggleMute(i, ev.currentTarget);ev.currentTarget.setAttribute('aria-pressed',String(t.mute))});
 
     // Sequence & Sends
     div.querySelector('.seqLenSel').addEventListener('change', onSeqLenChange);
@@ -347,10 +342,12 @@ function rebuildSeqButtons(trackIndex) {
     btn.className = 'step' + (t.seq[s].on ? ' on' : '');
     btn.dataset.track = trackIndex;
     btn.dataset.step = s;
+    btn.setAttribute('aria-pressed',String(t.seq[s].on));
+    btn.textContent = String(s+1).padStart(2,'0');
     btn.addEventListener('click', toggleStep);
     const prob = document.createElement('div');
     prob.className = 'prob';
-    prob.textContent = Math.round(t.seq[s].prob * 100);
+    prob.textContent = Math.round(t.seq[s].prob * 100)+'%';
     const bar = document.createElement('div');
     bar.className = 'bar';
     const fill = document.createElement('div');
@@ -369,20 +366,34 @@ function toggleStep(ev) {
   const st = parseInt(ev.currentTarget.dataset.step);
   const tr = state.tracks[ti];
   tr.seq[st].on = !tr.seq[st].on;
-  ev.currentTarget.classList.toggle('on', tr.seq[st].on);
-  state.sel = {
-    track: ti,
-    step: st
-  };
-  const info = document.getElementById('selInfo' + ti);
-  if (info) info.textContent = `t${ti}: s${st} vel=${tr.seq[st].vel.toFixed(2)} prob=${tr.seq[st].prob.toFixed(2)}`;
-  document.querySelector('.step.selected')?.classList.remove('selected');
+  updateSeqViz(ti,st);
+  resetEditor();
+  state.sel = {track:ti,step:st};
   ev.currentTarget.classList.add('selected');
-  const wrap = ev.currentTarget.parentElement.parentElement;
-  const vel = wrap.querySelector('.velSlider');
-  const prb = wrap.querySelector('.probSlider');
-  if (vel) vel.value = tr.seq[st].vel;
-  if (prb) prb.value = tr.seq[st].prob;
+  byId('selInfo'+ti).textContent = 'Step '+(st+1)+(tr.seq[st].on?' · On':' · Off');
+  const panel=ev.currentTarget.closest('.track');
+  for(const [key,slider] of [['vel','.velSlider'],['prob','.probSlider']]){
+    const control=panel.querySelector(slider);
+    control.disabled=false;
+    control.value=tr.seq[st][key];
+    showValue(control);
+  }
+}
+function resetEditor(){
+  const i=state.sel.track;
+  if(i===null)return;
+  byId('selInfo'+i).textContent='Select a step';
+  const panel=byId('seq'+i).closest('.track');
+  panel.querySelector('.selected')?.classList.remove('selected');
+  for(const control of panel.querySelectorAll('.edit input')){
+    control.disabled=true;
+    showValue(control);
+  }
+  state.sel={track:null,step:null};
+}
+function showValue(control){
+  const value=control.disabled?'—':control.classList.contains('distDrive')?Number(control.value).toFixed(2)+'×':Math.round(Number(control.value)*100)+'%';
+  control.parentElement.dataset.value=value;
 }
 function applyStepParam(trackIndex, key, val) {
   const sel = state.sel;
@@ -391,18 +402,7 @@ function applyStepParam(trackIndex, key, val) {
   const t = state.tracks[trackIndex];
   if (!t.seq[sel.step]) return;
   t.seq[sel.step][key] = val;
-  const st = t.seq[sel.step];
-  document.getElementById('selInfo' + trackIndex).textContent = 'Step ' + (sel.step + 1) + ' · ' + st.vel.toFixed(2) + ' / ' + st.prob.toFixed(2);
-  const btn = state.playheadEls[trackIndex][sel.step];
-  if (!btn) return;
-  if (key === 'vel') {
-    const fill = btn.querySelector('.barfill');
-    if (fill) fill.style.width = val * 100 + '%';
-  }
-  if (key === 'prob') {
-    const prob = btn.querySelector('.prob');
-    if (prob) prob.textContent = Math.round(val * 100);
-  }
+  updateSeqViz(trackIndex,sel.step);
 }
 function bindSidebarControls() {
   document.getElementById('btnStart').addEventListener('click', () => startTransport());
@@ -543,10 +543,14 @@ function refreshSlotUI(trackIndex) {
   const sel = document.querySelector(`.slotSel[data-track="${trackIndex}"]`);
   if (!sel) return;
   sel.innerHTML = '';
+  const empty=!t.samples.length;
+  sel.disabled=empty;
+  if(empty)sel.add(new Option('Empty',''));
+  for(const el of sel.closest('.track').querySelectorAll('.btnReplace,.btnRemove,.btnPlay'))el.disabled=empty;
   t.samples.forEach((s, idx) => {
     const opt = document.createElement('option');
     opt.value = idx;
-    opt.textContent = `${idx}: ${s.file.name}`;
+    opt.textContent = `${idx+1}: ${s.file.name}`;
     if (idx === t.selectedSample) opt.selected = true;
     sel.appendChild(opt);
   });
@@ -555,7 +559,7 @@ function updateFileListUI(trackIndex) {
   const el = document.getElementById('filelist' + trackIndex);
   const t = state.tracks[trackIndex];
   if (!el) return;
-  el.textContent = t.samples.map((s, i) => `${i}: ${s.file.name} (${s.buffer.duration.toFixed(2)}s)`).join('\n');
+  el.textContent = t.samples.map((s, i) => `${i+1}: ${s.file.name} (${s.buffer.duration.toFixed(2)}s)`).join('\n');
 }
 function replaceSlotPrompt(trackIndex) {
   const t = state.tracks[trackIndex];
@@ -605,15 +609,21 @@ function drawWaveform(trackIndex) {
   canvas.width = canvas.clientWidth * devicePixelRatio;
   canvas.height = canvas.clientHeight * devicePixelRatio;
   ctx.scale(devicePixelRatio, devicePixelRatio);
-  ctx.fillStyle = '#07080f';
+  ctx.fillStyle = '#101517';
   ctx.fillRect(0, 0, canvas.clientWidth, canvas.clientHeight);
   const t = state.tracks[trackIndex];
-  if (t.samples.length === 0) return;
+  if (t.samples.length === 0){
+    ctx.fillStyle='#9cacae';
+    ctx.font='11px monospace';
+    ctx.textAlign='center';
+    ctx.fillText('NO SAMPLE',canvas.clientWidth/2,canvas.clientHeight/2+4);
+    return;
+  }
   const buf = t.samples[t.selectedSample]?.buffer || t.samples[0].buffer;
   const data = buf.getChannelData(0);
   if (!canvas.clientWidth) return;
   const step = Math.ceil(data.length / canvas.clientWidth);
-  ctx.strokeStyle = '#8b8da6';
+  ctx.strokeStyle = canvas.closest('.track').style.getPropertyValue('--accent');
   ctx.lineWidth = 1;
   ctx.beginPath();
   const mid = canvas.clientHeight / 2;
@@ -629,6 +639,7 @@ function setSeed(s) {
   if (state.isPlaying) playRng = mulberry32(state.currentSeed);
 }
 function randomizeSequencesWithSeed(seed) {
+  resetEditor();
   setSeed(seed);
   for (const t of state.tracks) {
     for (let j = 0; j < t.seqLen; j++) {
@@ -644,20 +655,18 @@ function updateSeqViz(trackIndex, stepIndex) {
   const st = state.tracks[trackIndex].seq[stepIndex];
   if (!btn || !st) return;
   btn.classList.toggle('on', st.on);
+  btn.setAttribute('aria-pressed',String(st.on));
   const fill = btn.querySelector('.barfill');
   if (fill) fill.style.width = st.vel * 100 + '%';
   const prob = btn.querySelector('.prob');
-  if (prob) prob.textContent = Math.round(st.prob * 100);
+  if (prob) prob.textContent = Math.round(st.prob * 100)+'%';
 }
 function onSeqLenChange(ev) {
   const ti = parseInt(ev.target.dataset.track);
   const len = parseInt(ev.target.value);
   const t = state.tracks[ti];
   if (!t) return;
-  if (state.sel.track === ti) state.sel = {
-    track: null,
-    step: null
-  };
+  if (state.sel.track === ti) resetEditor();
   t.seqLen = Math.max(1, len | 0);
   rebuildSeqButtons(ti);
 }
@@ -705,6 +714,7 @@ init();
 
 // 元の Dub / Calm の密度とセンド量を保ち、表示と音声設定を同時に更新する。
 function patternMacro(dub) {
+  resetEditor();
   const random = mulberry32(state.currentSeed);
   state.sel = {track:null,step:null};
   for (const t of state.tracks) {
@@ -720,9 +730,17 @@ function patternMacro(dub) {
     }));
     t.sendIR.gain.value = panel.querySelector('.sendIr').value = dub ? (i ? .5 : .15) : .3;
     t.sendDub.gain.value = panel.querySelector('.sendDub').value = dub ? (i ? .6 : .12) : .25;
-    byId('selInfo'+i).textContent = '–';
+    for(const c of panel.querySelectorAll('input[type=range]'))showValue(c);
     rebuildSeqButtons(i);
   }
 }
 byId('dubPattern').onclick = () => patternMacro(true);
 byId('calmPattern').onclick = () => patternMacro(false);
+
+byId('loadIR').onclick=()=>byId('irFile').click();
+for(const control of document.querySelectorAll('input[type=range]')){
+  control.parentElement.classList.add('fader');
+  showValue(control);
+  control.addEventListener('input',()=>showValue(control));
+}
+for(const control of document.querySelectorAll('input[type=checkbox]'))control.parentElement.classList.add('switch');
