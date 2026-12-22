@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Backroom Dub Machine • audio regression</title>
+<pre id="result">Rendering offline…</pre>
+<script src="../engine.js"></script>
+<script src="../export.js"></script>
+<script>
+async function test(){
+  const rate=44100;
+  const ctx=new OfflineAudioContext(2,rate*24,rate);
+  const mix=makeMixer(ctx);
+  applyLimiterParams(false,0,1,mix);
+  const buffer=ctx.createBuffer(1,2*rate,rate);
+  const data=buffer.getChannelData(0);
+  for(let i=0;i<data.length;i++)data[i]=.001*Math.sin(2*Math.PI*i*220/rate);
+  for(const t of mix.tracks){
+    t.samples=Array(3).fill({buffer});
+    t.seq.forEach(s=>Object.assign(s,{on:true,prob:1}));
+    t.sendDub.gain.value=0;
+    t.dist.enabled=true;
+    t.dist.distMix.gain.value=.3;
+    t.dist.distDry.gain.value=.7;
+    for(let i=0;i<10;i++)route(t);
+  }
+  const out=await renderSteps(ctx,mix,384,1/16,mulberry32(1234));
+  if(mix.tracks.some(t=>t.voices.length!==VOICES))throw Error('Voice count');
+  const channel=out.getChannelData(0);
+  const peak=sec=>channel.subarray(sec*rate,(sec+1)*rate).reduce((m,x)=>Math.max(m,Math.abs(x)),0);
+  const first=peak(2),last=peak(23);
+  if(!(first>.001 && last<.5 && Math.abs(last-first)<.001))throw Error('Level drift '+first+' / '+last);
+  if(encodeWAV(out).size!==44+rate*24*4)throw Error('WAV length');
+  return 'PASS · 4,608 events · peaks '+first+' / '+last;
+}
+test().then(message=>{
+  document.getElementById('result').textContent=message;
+  console.info(message);
+}).catch(e=>{
+  document.getElementById('result').textContent='FAIL · '+e.message;
+  console.error(e);
+});
+</script>
